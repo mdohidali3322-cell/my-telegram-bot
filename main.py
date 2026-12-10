@@ -23,7 +23,7 @@ threading.Thread(target=run_health_server, daemon=True).start()
 # ----------------- আপনার নতুন বটের তথ্য ------------------
 # ========================================================
 BOT_TOKEN = "8657267350:AAENH7feCa9rUQaSJtyCT9Xp8oluzLSdX7I"
-ADMIN_ID = 8608936185
+ADMIN_IDS = [2012334358, 8608936185]
 BOT_USERNAME = "MOINRAJEXBOT"
 WEB_APP_URL = "https://mdohidali3322-cell.github.io/topcoin-store/"
 
@@ -37,7 +37,6 @@ MAIN_CHANNEL_LINK = "https://t.me/Moin_Raj13"
 bot = telebot.TeleBot(BOT_TOKEN)
 user_data = {}
 
-# কাস্টমার উভয় চ্যানেলে জয়েন আছে কি না তা যাচাই করার ফাংশন
 def check_both_channels(user_id):
     ch1_joined = False
     try:
@@ -57,37 +56,24 @@ def check_both_channels(user_id):
 
     return ch1_joined and ch2_joined
 
-# /start হ্যান্ডলার
 @bot.message_handler(commands=['start'])
 def start_cmd(message):
     chat_id = message.chat.id
     user_data.pop(chat_id, None)
 
-    if check_both_channels(chat_id):
-        markup = types.InlineKeyboardMarkup()
-        btn_app = types.InlineKeyboardButton("🚀 Open Web Bot", web_app=types.WebAppInfo(url=WEB_APP_URL))
-        markup.add(btn_app)
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    btn_proof = types.InlineKeyboardButton("📢 ১. পেমেন্ট প্রুফ চ্যানেল", url=PROOF_CHANNEL_LINK)
+    btn_main = types.InlineKeyboardButton("🔥 ২. মেইন অফিশিয়াল চ্যানেল", url=MAIN_CHANNEL_LINK)
+    btn_verify = types.InlineKeyboardButton("✅ Verify & Continue", callback_data="verify_channels")
+    markup.add(btn_proof, btn_main, btn_verify)
 
-        welcome_text = (
-            f"👋 **স্বাগতম, {message.from_user.first_name}!**\n\n"
-            "কয়েন বা ডলার সেল করতে নিচের বাটনে চাপ দিয়ে আমাদের ওয়েব বটে প্রবেশ করুন 👇"
-        )
-        bot.send_message(chat_id, welcome_text, parse_mode="Markdown", reply_markup=markup)
-    else:
-        markup = types.InlineKeyboardMarkup(row_width=1)
-        btn_proof = types.InlineKeyboardButton("📢 ১. পেমেন্ট প্রুফ চ্যানেল", url=PROOF_CHANNEL_LINK)
-        btn_main = types.InlineKeyboardButton("🔥 ২. মেইন অফিশিয়াল চ্যানেল", url=MAIN_CHANNEL_LINK)
-        btn_verify = types.InlineKeyboardButton("✅ Verify & Continue", callback_data="verify_channels")
-        markup.add(btn_proof, btn_main, btn_verify)
+    welcome_text = (
+        f"👋 **স্বাগতম, {message.from_user.first_name}!**\n\n"
+        "বটটি ব্যবহার করতে হলে আপনাকে নিচের **উভয় চ্যানেলে জয়েন থাকতে হবে**।\n"
+        "জয়েন করার পর নিচে **Verify & Continue** বাটনে চাপ দিন:"
+    )
+    bot.send_message(chat_id, welcome_text, parse_mode="Markdown", reply_markup=markup)
 
-        force_text = (
-            "⚠️ **জরুরি নোটিশ:**\n\n"
-            "বটটি ব্যবহার করতে হলে আপনাকে অবশ্যই নিচের **উভয় চ্যানেলে জয়েন থাকতে হবে**।\n"
-            "জয়েন করার পর নিচে **Verify & Continue** বাটনে চাপ দিন:"
-        )
-        bot.send_message(chat_id, force_text, parse_mode="Markdown", reply_markup=markup)
-
-# ভেরিফাই বাটন হ্যান্ডলার
 @bot.callback_query_handler(func=lambda call: call.data == "verify_channels")
 def handle_verification(call):
     chat_id = call.message.chat.id
@@ -98,17 +84,22 @@ def handle_verification(call):
         btn_app = types.InlineKeyboardButton("🚀 Open Web Bot", web_app=types.WebAppInfo(url=WEB_APP_URL))
         markup.add(btn_app)
 
-        bot.send_message(chat_id, "🎉 **ভেরিফিকেশন সফল!**\nকয়েন বা ডলার সেল করতে নিচের বাটনে চাপ দিয়ে ওয়েব বটে প্রবেশ করুন 👇", parse_mode="Markdown", reply_markup=markup)
+        bot.send_message(
+            chat_id, 
+            "🎉 **ভেরিফিকেশন সফল হয়েছে!**\n\nকয়েন বা ডলার সেল করতে নিচের বাটনে চাপ দিয়ে ওয়েব বটে প্রবেশ করুন 👇", 
+            parse_mode="Markdown", 
+            reply_markup=markup
+        )
     else:
-        bot.answer_callback_query(call.id, "❌ আপনি এখনো উভয় চ্যানেলে জয়েন করেননি! দয়া করে দুটি চ্যানেলেই জয়েন করে আবার চাপ দিন।", show_alert=True)
+        bot.answer_callback_query(call.id, "❌ আপনি এখনো উভয় চ্যানেলে জয়েন করেননি! দুটি চ্যানেলেই জয়েন করে আবার চাপ দিন।", show_alert=True)
 
-# অ্যাডমিন রিপ্লাই হ্যান্ডলার (কাস্টমারকে পেমেন্ট প্রুফ পাঠানো)
-@bot.message_handler(func=lambda msg: msg.chat.id == ADMIN_ID and msg.reply_to_message is not None, content_types=['photo', 'text'])
+@bot.message_handler(func=lambda msg: msg.chat.id in ADMIN_IDS and msg.reply_to_message is not None, content_types=['photo', 'text'])
 def admin_reply_to_customer(message):
     try:
         reply_msg = message.reply_to_message
         target_text = reply_msg.caption if reply_msg.caption else reply_msg.text
         if not target_text:
+            bot.reply_to(message, "⚠️ যে মেসেজে কাস্টমারের ID আছে, সেই মেসেজে রিপ্লাই দিন।")
             return
 
         match = re.search(r'ID[:\s]*`?(\d+)`?', target_text)
@@ -122,12 +113,12 @@ def admin_reply_to_customer(message):
 
             if message.content_type == 'photo':
                 caption = (
-                    "✅ আপনার পেমেন্ট সফলভাবে পাঠানো হয়েছে!\n"
+                    "✅ **আপনার পেমেন্ট সফলভাবে পাঠানো হয়েছে!**\n"
                     "উপরে পেমেন্টের স্ক্রিনশট দেওয়া হলো। আমাদের সাথে থাকার জন্য ধন্যবাদ! 💖\n\n"
                     "✍️ **আমাদের সার্ভিস কেমন লাগলো?**\n"
-                    "নিচে মেসেজ বক্সে একটি সুন্দর রিভিউ লিখে পাঠান। আপনার রিভিউটি আমাদের পেমেন্ট প্রুফ চ্যানেলে শেয়ার করা হবে!"
+                    "নিচে মেসেজ বক্সে একটি সুন্দর রিভিউ লিখে পাঠান। আপনার রিভিউটি আমাদের অফিশিয়াল পেমেন্ট প্রুফ চ্যানেলে শেয়ার করা হবে!"
                 )
-                bot.send_photo(customer_id, message.photo[-1].file_id, caption=caption)
+                bot.send_photo(customer_id, message.photo[-1].file_id, caption=caption, parse_mode="Markdown")
             else:
                 bot.send_message(customer_id, f"📩 অ্যাডমিনের মেসেজ:\n\n{message.text}\n\n✍️ আমাদের সার্ভিস কেমন লেগেছে? নিচে একটি ছোট রিভিউ লিখে পাঠান।")
 
@@ -139,11 +130,10 @@ def admin_reply_to_customer(message):
 
             bot.reply_to(message, "✅ কাস্টমারের কাছে পেমেন্ট প্রুফ পৌঁছে গেছে এবং রিভিউ চাওয়া হয়েছে!")
         else:
-            bot.reply_to(message, "⚠️ কাস্টমারের Telegram ID পাওয়া যায়নি।")
+            bot.reply_to(message, "⚠️ এই মেসেজে কাস্টমারের Telegram ID খুঁজে পাওয়া যায়নি।")
     except Exception as e:
         bot.reply_to(message, f"❌ পাঠানো যায়নি: {str(e)}")
 
-# কাস্টমারের রিভিউ রিসিভ করা এবং সরাসরি @PAYMENT_PROOF_R চ্যানেলে পোস্ট করা
 @bot.message_handler(func=lambda msg: True, content_types=['text'])
 def handle_review(message):
     chat_id = message.chat.id
