@@ -5,12 +5,12 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 import telebot
 from telebot import types
 
-# Render 24/7 লাইভ রাখার সার্ভার
+# Render 24/7 Live Server
 class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
         self.end_headers()
-        self.wfile.write(b"MOINRAJEXBOT is running 24/7!")
+        self.wfile.write(b"Bot is running 24/7!")
 
 def run_health_server():
     port = int(os.environ.get("PORT", 10000))
@@ -20,7 +20,7 @@ def run_health_server():
 threading.Thread(target=run_health_server, daemon=True).start()
 
 # ========================================================
-# ----------------- আপনার নতুন বটের তথ্য ------------------
+# ----------------- Configuration Details -----------------
 # ========================================================
 BOT_TOKEN = "8657267350:AAENH7feCa9rUQaSJtyCT9Xp8oluzLSdX7I"
 ADMIN_IDS = [2012334358, 8608936185]
@@ -37,6 +37,7 @@ MAIN_CHANNEL_LINK = "https://t.me/Moin_Raj13"
 bot = telebot.TeleBot(BOT_TOKEN)
 user_data = {}
 
+# Check membership function
 def check_both_channels(user_id):
     ch1_joined = False
     try:
@@ -56,29 +57,33 @@ def check_both_channels(user_id):
 
     return ch1_joined and ch2_joined
 
+# /start Command (Matching Screenshot Layout)
 @bot.message_handler(commands=['start'])
 def start_cmd(message):
     chat_id = message.chat.id
     user_data.pop(chat_id, None)
 
-    markup = types.InlineKeyboardMarkup(row_width=1)
-    btn_proof = types.InlineKeyboardButton("📢 ১. পেমেন্ট প্রুফ চ্যানেল", url=PROOF_CHANNEL_LINK)
-    btn_main = types.InlineKeyboardButton("🔥 ২. মেইন অফিশিয়াল চ্যানেল", url=MAIN_CHANNEL_LINK)
-    btn_verify = types.InlineKeyboardButton("✅ Verify & Continue", callback_data="verify_channels")
-    markup.add(btn_proof, btn_main, btn_verify)
+    # Inline buttons layout like screenshot
+    markup = types.InlineKeyboardMarkup()
+    btn_main = types.InlineKeyboardButton("📢 Main Channel ↗", url=MAIN_CHANNEL_LINK)
+    btn_proof = types.InlineKeyboardButton("🧾 Payment Proof ↗", url=PROOF_CHANNEL_LINK)
+    markup.row(btn_main, btn_proof)
+    btn_verify = types.InlineKeyboardButton("✅ Verify / Joined", callback_data="verify_channels")
+    markup.row(btn_verify)
 
-    welcome_text = (
-        f"👋 **স্বাগতম, {message.from_user.first_name}!**\n\n"
-        "বটটি ব্যবহার করতে হলে আপনাকে নিচের **উভয় চ্যানেলে জয়েন থাকতে হবে**।\n"
-        "জয়েন করার পর নিচে **Verify & Continue** বাটনে চাপ দিন:"
+    restricted_text = (
+        "🚨 *Access Restricted!*\n\n"
+        "To use this bot, please join our channels below first.\n\n"
+        "Tap the buttons below to join, then press *Verify / Joined*:"
     )
-    bot.send_message(chat_id, welcome_text, parse_mode="Markdown", reply_markup=markup)
+    bot.send_message(chat_id, restricted_text, parse_mode="Markdown", reply_markup=markup)
 
+# Verify / Joined Button Callback
 @bot.callback_query_handler(func=lambda call: call.data == "verify_channels")
 def handle_verification(call):
     chat_id = call.message.chat.id
     if check_both_channels(chat_id):
-        bot.answer_callback_query(call.id, "✅ ভেরিফিকেশন সফল হয়েছে!")
+        bot.answer_callback_query(call.id, "✅ Verified successfully!")
         
         markup = types.InlineKeyboardMarkup()
         btn_app = types.InlineKeyboardButton("🚀 Open Web Bot", web_app=types.WebAppInfo(url=WEB_APP_URL))
@@ -86,20 +91,25 @@ def handle_verification(call):
 
         bot.send_message(
             chat_id, 
-            "🎉 **ভেরিফিকেশন সফল হয়েছে!**\n\nকয়েন বা ডলার সেল করতে নিচের বাটনে চাপ দিয়ে ওয়েব বটে প্রবেশ করুন 👇", 
+            "🎉 *Access Granted!*\n\nWelcome to M.R. Official Bot.\nTap the button below to start trading:", 
             parse_mode="Markdown", 
             reply_markup=markup
         )
     else:
-        bot.answer_callback_query(call.id, "❌ আপনি এখনো উভয় চ্যানেলে জয়েন করেননি! দুটি চ্যানেলেই জয়েন করে আবার চাপ দিন।", show_alert=True)
+        bot.answer_callback_query(
+            call.id, 
+            "❌ Access Denied! Please join both channels first, then tap Verify.", 
+            show_alert=True
+        )
 
+# Admin Reply Handler (Forward Payment Proof to Customer)
 @bot.message_handler(func=lambda msg: msg.chat.id in ADMIN_IDS and msg.reply_to_message is not None, content_types=['photo', 'text'])
 def admin_reply_to_customer(message):
     try:
         reply_msg = message.reply_to_message
         target_text = reply_msg.caption if reply_msg.caption else reply_msg.text
         if not target_text:
-            bot.reply_to(message, "⚠️ যে মেসেজে কাস্টমারের ID আছে, সেই মেসেজে রিপ্লাই দিন।")
+            bot.reply_to(message, "⚠️ Please reply to the message containing the customer's Telegram ID.")
             return
 
         match = re.search(r'ID[:\s]*`?(\d+)`?', target_text)
@@ -108,19 +118,19 @@ def admin_reply_to_customer(message):
 
             amt_match = re.search(r'পরিমাণ[:\s]*(.+)', target_text)
             meth_match = re.search(r'মেথড[:\s]*(.+)', target_text)
-            amount_info = amt_match.group(1).strip() if amt_match else "কয়েন/ডলার"
-            method_info = meth_match.group(1).strip() if meth_match else "বিকাশ/নগদ"
+            amount_info = amt_match.group(1).strip() if amt_match else "Coins/Dollar"
+            method_info = meth_match.group(1).strip() if meth_match else "bKash/Nagad"
 
             if message.content_type == 'photo':
                 caption = (
-                    "✅ **আপনার পেমেন্ট সফলভাবে পাঠানো হয়েছে!**\n"
-                    "উপরে পেমেন্টের স্ক্রিনশট দেওয়া হলো। আমাদের সাথে থাকার জন্য ধন্যবাদ! 💖\n\n"
-                    "✍️ **আমাদের সার্ভিস কেমন লাগলো?**\n"
-                    "নিচে মেসেজ বক্সে একটি সুন্দর রিভিউ লিখে পাঠান। আপনার রিভিউটি আমাদের অফিশিয়াল পেমেন্ট প্রুফ চ্যানেলে শেয়ার করা হবে!"
+                    "✅ *Your payment has been completed successfully!*\n\n"
+                    "Payment receipt is attached above. Thank you for using our service! 💖\n\n"
+                    "✍️ *How was your experience?*\n"
+                    "Please reply with a review message. It will be posted on our Payment Proof channel!"
                 )
                 bot.send_photo(customer_id, message.photo[-1].file_id, caption=caption, parse_mode="Markdown")
             else:
-                bot.send_message(customer_id, f"📩 অ্যাডমিনের মেসেজ:\n\n{message.text}\n\n✍️ আমাদের সার্ভিস কেমন লেগেছে? নিচে একটি ছোট রিভিউ লিখে পাঠান।")
+                bot.send_message(customer_id, f"📩 Admin Message:\n\n{message.text}\n\n✍️ Please reply with a short review!")
 
             user_data[customer_id] = {
                 'step': 'WAIT_REVIEW',
@@ -128,12 +138,13 @@ def admin_reply_to_customer(message):
                 'method': method_info
             }
 
-            bot.reply_to(message, "✅ কাস্টমারের কাছে পেমেন্ট প্রুফ পৌঁছে গেছে এবং রিভিউ চাওয়া হয়েছে!")
+            bot.reply_to(message, "✅ Payment proof sent to the customer! Review requested.")
         else:
-            bot.reply_to(message, "⚠️ এই মেসেজে কাস্টমারের Telegram ID খুঁজে পাওয়া যায়নি।")
+            bot.reply_to(message, "⚠️ Customer Telegram ID not found in this message.")
     except Exception as e:
-        bot.reply_to(message, f"❌ পাঠানো যায়নি: {str(e)}")
+        bot.reply_to(message, f"❌ Failed to send: {str(e)}")
 
+# Review Receiver & Channel Auto-Post
 @bot.message_handler(func=lambda msg: True, content_types=['text'])
 def handle_review(message):
     chat_id = message.chat.id
@@ -144,29 +155,29 @@ def handle_review(message):
         amount_info = user_data[chat_id].get('amount', 'N/A')
         method_info = user_data[chat_id].get('method', 'N/A')
         cust_name = message.from_user.first_name
-        cust_user = f"@{message.from_user.username}" if message.from_user.username else "গোপন"
+        cust_user = f"@{message.from_user.username}" if message.from_user.username else "Hidden"
 
         channel_post = (
-            "🌟 **নতুন কাস্টমার রিভিউ ও পেমেন্ট প্রুফ!** 🌟\n"
+            "🌟 *New Customer Review & Payment Proof!* 🌟\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
-            f"👤 **কাস্টমার:** {cust_name} ({cust_user})\n"
-            f"🪙 **লেনদেন:** {amount_info}\n"
-            f"💳 **পেমেন্ট মেথড:** {method_info}\n\n"
-            "💬 **কাস্টমার রিভিউ:**\n"
+            f"👤 *Customer:* {cust_name} ({cust_user})\n"
+            f"🪙 *Order:* {amount_info}\n"
+            f"💳 *Method:* {method_info}\n\n"
+            "💬 *Review:*\n"
             f"_{review_text}_\n"
             "━━━━━━━━━━━━━━━━━━━━\n"
-            "⚡ ১০০% বিশ্বস্ত ও দ্রুততম পেমেন্ট সার্ভিস!"
+            "⚡ 100% Trusted & Instant Payment Service!"
         )
 
         markup = types.InlineKeyboardMarkup()
-        btn_bot = types.InlineKeyboardButton("🤖 Open Bot / কয়েন সেল করুন", url=f"https://t.me/{BOT_USERNAME}")
+        btn_bot = types.InlineKeyboardButton("🤖 Open Bot / Trade Now", url=f"https://t.me/{BOT_USERNAME}")
         markup.add(btn_bot)
 
         try:
             bot.send_message(PROOF_CHANNEL_USER, channel_post, parse_mode="Markdown", reply_markup=markup)
-            bot.send_message(chat_id, "❤️ অসংখ্য ধন্যবাদ! আপনার মূল্যবান রিভিউটি আমাদের পেমেন্ট প্রুফ চ্যানেলে পোস্ট করা হয়েছে।")
+            bot.send_message(chat_id, "❤️ Thank you! Your review has been posted to our Payment Proof channel.")
         except Exception:
-            bot.send_message(chat_id, "❤️ আপনার রিভিউটি জমা হয়েছে, ধন্যবাদ!")
+            bot.send_message(chat_id, "❤️ Thank you! Your review has been submitted.")
 
         user_data.pop(chat_id, None)
 
