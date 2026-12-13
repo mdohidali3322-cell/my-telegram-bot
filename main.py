@@ -23,7 +23,7 @@ threading.Thread(target=run_health_server, daemon=True).start()
 # ----------------- Configuration Details -----------------
 # ========================================================
 BOT_TOKEN = "8657267350:AAENH7feCa9rUQaSJtyCT9Xp8oluzLSdX7I"
-ADMIN_IDS = [2012334358, 8608936185]
+ADMIN_IDS = [8608936185]
 BOT_USERNAME = "MOINRAJEXBOT"
 WEB_APP_URL = "https://mdohidali3322-cell.github.io/topcoin-store/"
 
